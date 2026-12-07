@@ -1,0 +1,23 @@
+{
+  "name": "@onex/hub",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 4300",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 4300"
+  },
+  "dependencies": {
+    "@onex/shared": "1.0.0",
+    "firebase": "^13.4.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "single-spa": "^6.0.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5"
+  }
+}

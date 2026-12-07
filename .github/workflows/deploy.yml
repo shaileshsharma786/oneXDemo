@@ -1,0 +1,37 @@
+name: Deploy OneX Platform
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Deployment environment
+        required: true
+        type: choice
+        options: [dev, qa, production]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Upload 1X Hub static assets
+        run: gsutil -m rsync -d -r onex-hub/dist gs://${{ vars.GCP_HUB_BUCKET }}/${{ inputs.environment }}/latest
+      - name: Upload Associate Communications MFE
+        run: gsutil -m rsync -d -r associate-communications/dist gs://${{ vars.GCP_AC_BUCKET }}/${{ inputs.environment }}/latest
+      - name: Upload Transaction History MFE
+        run: gsutil -m rsync -d -r transaction-history/dist gs://${{ vars.GCP_TH_BUCKET }}/${{ inputs.environment }}/latest
