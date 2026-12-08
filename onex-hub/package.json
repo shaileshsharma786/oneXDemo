@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.4.1",
+    "playwright": "^1.65.2",
     "typescript": "~5.8.3",
     "vite": "^6.3.5"
   }

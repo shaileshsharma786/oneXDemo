@@ -1,0 +1,22 @@
+[
+  {
+    "origin": [
+      "http://localhost:4300",
+      "http://127.0.0.1:4300",
+      "https://storage.googleapis.com"
+    ],
+    "method": [
+      "GET",
+      "HEAD",
+      "OPTIONS"
+    ],
+    "responseHeader": [
+      "Content-Type",
+      "Cache-Control",
+      "Content-Length",
+      "Accept-Ranges",
+      "Range"
+    ],
+    "maxAgeSeconds": 3600
+  }
+]

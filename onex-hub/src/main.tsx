@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { registerApplication, start } from 'single-spa';
+import { registerApplication, start, navigateToUrl, addErrorHandler } from 'single-spa';
 import type { UserProfile } from '@onex/shared';
 import {
   authProvider,
@@ -96,6 +96,14 @@ function Hub() {
 
   useEffect(() => {
     registerMfes();
+
+    addErrorHandler((error) => {
+      console.error('[1X Hub] MFE failed to load or mount:', error);
+      document.dispatchEvent(new CustomEvent('onex:mfe-error', {
+        detail: error instanceof Error ? error.message : String(error),
+      }));
+    });
+
     start({ urlRerouteOnly: true });
 
     const unsubscribe = subscribeToAuthenticatedUser((profile) => {
@@ -134,15 +142,19 @@ function Hub() {
 
   const routeApp = (id: string) => {
     if (id === 'associate-communications' || id === 'transaction-history') {
-      window.history.pushState({}, '', `/${id}`); window.dispatchEvent(new PopStateEvent('popstate')); setPath(`/${id}`);
+      setPath(`/${id}`);
+      window.requestAnimationFrame(() => navigateToUrl(`/${id}`));
     }
   };
 
   const isMfe = path.startsWith('/associate-communications') || path.startsWith('/transaction-history');
 
   if (isMfe) return <div className="mfe-shell">
-    <header className="topbar"><button className="brand-button" onClick={() => { window.history.pushState({}, '', '/'); window.dispatchEvent(new PopStateEvent('popstate')); setPath('/'); }}><span className="brand-mark">✦</span><strong>One Experience Hub</strong></button><div className="top-actions"><span className="profile-avatar">{session.initials}</span><button className="icon-button" title="Logout" onClick={logout}><Icon name="logout"/></button></div></header>
-    <div id="single-spa-mounts"><div id="associate-communications"></div><div id="transaction-history"></div></div>
+    <header className="topbar"><button className="brand-button" onClick={() => { setPath('/'); window.requestAnimationFrame(() => navigateToUrl('/')); }}><span className="brand-mark">✦</span><strong>One Experience Hub</strong></button><div className="top-actions"><span className="profile-avatar">{session.initials}</span><button className="icon-button" title="Logout" onClick={logout}><Icon name="logout"/></button></div></header>
+    <div id="single-spa-mounts">
+      {path.startsWith('/associate-communications') && <div id="associate-communications" />}
+      {path.startsWith('/transaction-history') && <div id="transaction-history" />}
+    </div>
   </div>;
 
   return <main className="hub">

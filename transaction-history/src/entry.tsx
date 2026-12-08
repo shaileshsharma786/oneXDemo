@@ -3,11 +3,31 @@ import { createRoot, type Root } from 'react-dom/client';
 import App from './App';
 import './styles.css';
 let root: Root | undefined;
+
+function loadStyles() {
+  const id = 'transaction-history-styles';
+  if (document.getElementById(id)) return;
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+  link.href = new URL('./transaction-history.css', import.meta.url).href;
+  document.head.appendChild(link);
+}
+
+function removeStyles() {
+  document.getElementById('transaction-history-styles')?.remove();
+}
+
 export async function bootstrap() { return Promise.resolve(); }
 export async function mount() {
+  loadStyles();
   const container = document.getElementById('transaction-history');
   if (!container) throw new Error('Transaction History mount element was not found');
   root = createRoot(container);
   root.render(<App/>);
 }
-export async function unmount() { root?.unmount(); root = undefined; }
+export async function unmount() {
+  root?.unmount();
+  root = undefined;
+  removeStyles();
+}
