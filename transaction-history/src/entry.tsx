@@ -19,10 +19,13 @@ function removeStyles() {
 }
 
 export async function bootstrap() { return Promise.resolve(); }
-export async function mount() {
+export async function mount(props: { mountElement?: HTMLElement; mountElementId?: string } = {}) {
   loadStyles();
-  const container = document.getElementById('transaction-history');
-  if (!container) throw new Error('Transaction History mount element was not found');
+  const container = props.mountElement
+    ?? (props.mountElementId ? document.getElementById(props.mountElementId) : null)
+    ?? document.querySelector<HTMLElement>('[data-onex-mfe-mount="true"]');
+
+  if (!container) throw new Error(`Transaction History mount element was not found for '${props.mountElementId ?? 'onex-mfe-mount'}'`);
   root = createRoot(container);
   root.render(<App/>);
 }

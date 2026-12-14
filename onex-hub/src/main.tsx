@@ -11,31 +11,57 @@ import {
 } from './auth';
 import './styles.css';
 
-const apps = [
-  { id: 'associate-communications', name: 'Associate Communications', category: 'Communications', description: 'Find associate announcements, policies, and operational communications.', last: 'Last opened: Yesterday', color: 'blue', accent: '#1477c5', favorite: false },
-  { id: 'finish-line', name: 'Finish Line', category: 'Operations', description: 'Complete operational tasks and finish-line workflows.', last: 'Last opened: Oct 10, 2026', color: 'orange', accent: '#c45324', favorite: false },
-  { id: 'point-of-sale', name: 'POS', category: 'Operations', description: 'Support register and point-of-sale associate tools.', last: 'Last opened: —', color: 'gray', accent: '#9a9aa0', favorite: false },
-  { id: 'transaction-history', name: 'Transaction History', category: 'Transactions', description: 'Search transactions, review details, and print receipts.', last: 'Last opened: Today 5:20 PM', color: 'pink', accent: '#c60065', favorite: true },
-  { id: 'title-a', name: 'Title', category: 'Category 1', description: 'Short description can be added here for each application.', last: 'Last opened: Yesterday', color: 'purple', accent: '#6f42c1', favorite: false },
-  { id: 'title-b', name: 'Title', category: 'Category 1', description: 'Short description can be added here for each application.', last: 'Last opened: Oct 4, 2026', color: 'blue', accent: '#1477c5', favorite: false },
-  { id: 'title-c', name: 'Title', category: 'Category 2', description: 'Short description can be added here for each application.', last: 'Last opened: Nov 2, 2026', color: 'green', accent: '#28894d', favorite: false }
-];
+type RemoteModule = {
+  bootstrap?: (props?: Record<string, unknown>) => Promise<void> | void;
+  mount: (props?: Record<string, unknown>) => Promise<void> | void;
+  unmount: (props?: Record<string, unknown>) => Promise<void> | void;
+};
+
+type RemoteLifecycle = {
+  bootstrap: (props: Record<string, unknown>) => Promise<void>;
+  mount: (props: Record<string, unknown>) => Promise<void>;
+  unmount: (props: Record<string, unknown>) => Promise<void>;
+};
 
 function loadScriptUrl(url: string) {
   return import(/* @vite-ignore */ url);
 }
 
-function registerMfes() {
-  const config = window.__ONEX_RUNTIME_CONFIG__;
-  if (!config) return;
+function ensureGenericMount(): HTMLElement {
+  const mount = document.querySelector<HTMLElement>('[data-onex-mfe-mount="true"]');
+  if (mount) return mount;
 
-  for (const [name, url] of Object.entries(config.mfes)) {
-    registerApplication({
-      name,
-      app: () => loadScriptUrl(url),
-      activeWhen: (location) => location.pathname.startsWith(`/${name}`)
-    });
+  const mountRegion = document.getElementById('single-spa-mounts') ?? document.body;
+  const fallback = document.createElement('div');
+  fallback.id = 'onex-mfe-mount';
+  fallback.dataset.onexMfeMount = 'true';
+  mountRegion.appendChild(fallback);
+  return fallback;
+}
+
+async function createMfeLifecycle(name: string, entryUrl: string): Promise<RemoteLifecycle> {
+  const module = await loadScriptUrl(entryUrl) as RemoteModule;
+  if (typeof module.mount !== 'function' || typeof module.unmount !== 'function') {
+    throw new Error(`MFE '${name}' must export mount and unmount lifecycle functions`);
   }
+
+  return {
+    bootstrap: async (props) => {
+      await module.bootstrap?.({ ...props, mfeName: name });
+    },
+    mount: async (props) => {
+      const mountElement = ensureGenericMount();
+      await module.mount({
+        ...props,
+        mfeName: name,
+        mountElement,
+        mountElementId: mountElement.id,
+      });
+    },
+    unmount: async (props) => {
+      await module.unmount({ ...props, mfeName: name });
+    },
+  };
 }
 
 function Icon({ name, size = 20 }: { name: 'search' | 'grid' | 'list' | 'heart' | 'logout' | 'apps'; size?: number }) {
@@ -86,12 +112,16 @@ function Login() {
 }
 
 function Hub() {
+  const runtimeConfig = getRuntimeConfig();
+  const apps = runtimeConfig.applications ?? [];
   const [session, setSession] = useState<UserProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All applications');
   const [view, setView] = useState<'grid' | 'list'>('grid');
-  const [favorites, setFavorites] = useState(new Set(['transaction-history']));
+  const [favorites, setFavorites] = useState(() =>
+    new Set(apps.filter((app) => app.favorite).map((app) => app.id)),
+  );
   const [path, setPath] = useState(window.location.pathname);
 
   useEffect(() => {
@@ -126,34 +156,50 @@ function Hub() {
   const logout = async () => {
     await logoutFromGoogle();
   };
-  const categories = ['All applications', 'Recently used', 'Favorites', 'Category 1', 'Category 2', 'Category 3', 'Category 4', 'Category 5', 'Category 6'];
+  const categories = [
+    'All applications',
+    'Recently used',
+    'Favorites',
+    ...Array.from(new Set(apps.map((app) => app.category))).sort(),
+  ];
 
-  const filtered = useMemo(() => apps.filter((app) => {
-    const searchMatch = `${app.name} ${app.description}`.toLowerCase().includes(query.toLowerCase());
-    let categoryMatch = category === 'All applications';
-    if (category === 'Favorites') categoryMatch = favorites.has(app.id);
-    if (category === 'Recently used') categoryMatch = ['associate-communications', 'transaction-history', 'finish-line'].includes(app.id);
-    if (category.startsWith('Category')) categoryMatch = app.category === category;
-    return searchMatch && categoryMatch;
-  }), [query, category, favorites]);
+  const filtered = useMemo(() => {
+    return apps.filter((app) => {
+      const searchMatch = `${app.name} ${app.description}`.toLowerCase().includes(query.toLowerCase());
+      let categoryMatch = category === 'All applications';
+      if (category === 'Favorites') categoryMatch = favorites.has(app.id);
+      if (category === 'Recently used') categoryMatch = Boolean(app.recent);
+      if (!['All applications', 'Recently used', 'Favorites'].includes(category)) {
+        categoryMatch = app.category === category;
+      }
+      return searchMatch && categoryMatch;
+    });
+  }, [apps, query, category, favorites]);
 
   if (!session && authLoading) return null;
   if (!session) return <Login/>;
 
-  const routeApp = (id: string) => {
-    if (id === 'associate-communications' || id === 'transaction-history') {
-      setPath(`/${id}`);
-      window.requestAnimationFrame(() => navigateToUrl(`/${id}`));
-    }
+  const routeApp = (applicationId: string) => {
+    const application = runtimeConfig.applications?.find((app) => app.id === applicationId);
+    if (!application) return;
+
+    const registered = getRegisteredApplications(runtimeConfig).find((app) => app.id === applicationId);
+    if (!registered) return;
+
+    const route = registered.route?.startsWith('/')
+      ? registered.route
+      : `/${registered.id}`;
+
+    setPath(route);
+    window.requestAnimationFrame(() => navigateToUrl(route));
   };
 
-  const isMfe = path.startsWith('/associate-communications') || path.startsWith('/transaction-history');
+  const activeMfe = getActiveMfe(path);
 
-  if (isMfe) return <div className="mfe-shell">
+  if (activeMfe) return <div className="mfe-shell">
     <header className="topbar"><button className="brand-button" onClick={() => { setPath('/'); window.requestAnimationFrame(() => navigateToUrl('/')); }}><span className="brand-mark">✦</span><strong>One Experience Hub</strong></button><div className="top-actions"><span className="profile-avatar">{session.initials}</span><button className="icon-button" title="Logout" onClick={logout}><Icon name="logout"/></button></div></header>
     <div id="single-spa-mounts">
-      {path.startsWith('/associate-communications') && <div id="associate-communications" />}
-      {path.startsWith('/transaction-history') && <div id="transaction-history" />}
+      <div data-onex-mfe-mount="true" id="onex-mfe-mount" />
     </div>
   </div>;
 
@@ -165,10 +211,19 @@ function Hub() {
     </section>
     <section className="applications">
       <h2>Applications</h2>
-      <div className="toolbar"><div className="categories">{categories.map((item) => <button key={item} className={`category ${category === item ? 'active' : ''}`} onClick={() => setCategory(item)}>{item}{item === 'All applications' ? ` (${apps.length})` : item === 'Recently used' ? ' (3)' : item === 'Favorites' ? ` (${favorites.size})` : item.startsWith('Category') ? ' (1)' : ''}</button>)}</div><div className="view-toggle"><button aria-label="Grid view" className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')}><Icon name="grid"/></button><button aria-label="List view" className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}><Icon name="list"/></button></div></div>
+      <div className="toolbar"><div className="categories">{categories.map((item) => {
+        const count = item === 'All applications'
+          ? apps.length
+          : item === 'Recently used'
+            ? apps.filter((app) => app.recent).length
+            : item === 'Favorites'
+              ? favorites.size
+              : apps.filter((app) => app.category === item).length;
+        return <button key={item} className={`category ${category === item ? 'active' : ''}`} onClick={() => setCategory(item)}>{item} ({count})</button>;
+      })}</div><div className="view-toggle"><button aria-label="Grid view" className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')}><Icon name="grid"/></button><button aria-label="List view" className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}><Icon name="list"/></button></div></div>
       <div className={`app-grid ${view === 'list' ? 'list-view' : ''}`}>
         {filtered.map((app) => <article key={app.id} className="app-card" style={{ '--accent': app.accent } as React.CSSProperties}>
-          <button className="card-main" disabled={app.id !== 'associate-communications' && app.id !== 'transaction-history'} onClick={() => routeApp(app.id)}>
+          <button className="card-main" disabled={!runtimeConfig.mfes[app.id]} onClick={() => routeApp(app.id)}>
             <h3>{app.name}</h3><p>{app.description}</p><div className="card-meta"><span>{app.last}</span></div>
           </button>
           <button className={`favorite ${favorites.has(app.id) ? 'selected' : ''}`} aria-label={`${favorites.has(app.id) ? 'Remove from' : 'Add to'} favorites`} onClick={() => setFavorites((current) => { const next = new Set(current); next.has(app.id) ? next.delete(app.id) : next.add(app.id); return next; })}><Icon name="heart" size={18}/></button>
@@ -179,10 +234,94 @@ function Hub() {
   </main>;
 }
 
-type RuntimeConfig = { environment: string; mfes: Record<string, string> };
+type CatalogApplication = {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  last: string;
+  accent: string;
+  favorite?: boolean;
+  recent?: boolean;
+  route?: string;
+};
+
+type MfeDefinition = string | {
+  entry: string;
+  route?: string;
+};
+
+type RegisteredApplication = {
+  id: string;
+  entry: string;
+  route?: string;
+};
+
+type RuntimeConfig = {
+  environment: string;
+  mfes: Record<string, MfeDefinition>;
+  applications?: CatalogApplication[];
+};
+
 declare global {
   interface Window {
     __ONEX_RUNTIME_CONFIG__?: RuntimeConfig;
+  }
+}
+
+function getRuntimeConfig(): RuntimeConfig {
+  return window.__ONEX_RUNTIME_CONFIG__ ?? { environment: 'local', mfes: {} };
+}
+
+function getRegisteredApplications(config: RuntimeConfig): RegisteredApplication[] {
+  return Object.entries(config.mfes).map(([id, definition]) => {
+    const catalogApplication = config.applications?.find((application) => application.id === id);
+
+    if (typeof definition === 'string') {
+      return {
+        id,
+        entry: definition,
+        route: catalogApplication?.route,
+      };
+    }
+
+    return {
+      id,
+      entry: definition.entry,
+      route: definition.route ?? catalogApplication?.route,
+    };
+  }).filter((application) => Boolean(application.entry));
+}
+
+function getActiveMfe(pathname: string): RegisteredApplication | null {
+  const config = getRuntimeConfig();
+  return getRegisteredApplications(config).find((application) => {
+    const route = application.route?.startsWith('/')
+      ? application.route
+      : `/${application.id}`;
+    return pathname === route || pathname.startsWith(`${route}/`);
+  }) ?? null;
+}
+
+function registerMfes() {
+  const config = getRuntimeConfig();
+
+  for (const application of getRegisteredApplications(config)) {
+    const route = application.route?.startsWith('/')
+      ? application.route
+      : `/${application.id}`;
+
+    registerApplication({
+      name: application.id,
+      app: () => createMfeLifecycle(application.id, application.entry),
+      activeWhen: (location) =>
+        location.pathname === route || location.pathname.startsWith(`${route}/`),
+      customProps: {
+        mfeName: application.id,
+        route,
+        application,
+      },
+    });
   }
 }
 
