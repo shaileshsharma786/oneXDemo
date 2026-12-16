@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerApplication, start, navigateToUrl, addErrorHandler } from 'single-spa';
 import type { UserProfile } from '@onex/shared';
@@ -93,6 +93,7 @@ function Hub() {
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [favorites, setFavorites] = useState(new Set(['transaction-history']));
   const [path, setPath] = useState(window.location.pathname);
+  const singleSpaStarted = useRef(false);
 
   useEffect(() => {
     registerMfes();
@@ -104,8 +105,6 @@ function Hub() {
       }));
     });
 
-    start({ urlRerouteOnly: true });
-
     const unsubscribe = subscribeToAuthenticatedUser((profile) => {
       setSession(profile);
       setAuthLoading(false);
@@ -113,6 +112,12 @@ function Hub() {
 
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (authLoading || !session || singleSpaStarted.current) return;
+    start({ urlRerouteOnly: true });
+    singleSpaStarted.current = true;
+  }, [authLoading, session]);
 
   useEffect(() => {
     const update = () => setPath(window.location.pathname);
