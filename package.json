@@ -2,11 +2,11 @@
   "name": "one-experience-hub-mfe-platform",
   "private": true,
   "version": "1.0.0",
-  "workspaces": ["onex-hub", "associate-communications", "transaction-history", "shared"],
+  "workspaces": ["onex-hub", "mfe/*", "shared"],
   "scripts": {
-    "dev": "concurrently -n hub,ac,th -c magenta,cyan,yellow \"npm run dev -w onex-hub\" \"npm run dev -w associate-communications\" \"npm run dev -w transaction-history\"",
-    "build": "npm run build -w shared && npm run build -w associate-communications && npm run build -w transaction-history && npm run build -w onex-hub",
-    "typecheck": "tsc -b onex-hub/tsconfig.json associate-communications/tsconfig.json transaction-history/tsconfig.json shared/tsconfig.json",
+    "dev": "concurrently -n hub,ac,th -c magenta,cyan,yellow \"npm run dev -w onex-hub\" \"npm run dev -w @onex/associate-communications\" \"npm run dev -w @onex/transaction-history\"",
+    "build": "npm run build -w shared && npm run build -w @onex/associate-communications && npm run build -w @onex/transaction-history && npm run build -w onex-hub",
+    "typecheck": "tsc -b onex-hub/tsconfig.json mfe/associate-communications/tsconfig.json mfe/transaction-history/tsconfig.json shared/tsconfig.json",
     "test": "vitest run",
     "preview": "npm run preview -w onex-hub"
   },

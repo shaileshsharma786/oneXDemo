@@ -1,28 +1,21 @@
 # Authentication Design
 
-## PoC
+## Current implementation
 
-The current UI uses an auth provider abstraction with a persistent local session. Replace the demo provider with Firebase Authentication after project configuration.
+The Hub uses Firebase Authentication with Google's popup sign-in flow. The provider implementation is in `onex-hub/src/auth.ts`; its Firebase web-app configuration is read from `VITE_FIREBASE_*` variables in `onex-hub/.env.local`. Start from `onex-hub/.env.example`, enable Google as a Firebase sign-in provider, and authorize local and deployed Hub domains.
 
-Required behavior:
-- Google login
-- Logout
-- Browser session persistence
-- User profile and initials
-- Failure handling and retry
+Firebase manages browser authentication state. The Hub maps the Firebase user to a minimal display profile; it does not use this profile as authorization for protected APIs.
 
-## Provider boundary
+## Production authorization
 
-Create a `AuthenticationProvider` interface with:
+- Enforce authorization in backend APIs and the approved gateway. UI visibility and Firebase client state are not authorization controls.
+- Validate Firebase ID tokens server-side if Firebase remains the chosen identity provider.
+- Do not store enterprise access tokens in Hub or MFE state.
+- Apply environment-specific Firebase projects, authorized domains, API policies, and secrets management before deployment.
 
-```ts
-interface AuthenticationProvider {
-  login(): Promise<UserProfile>;
-  logout(): Promise<void>;
-  getSession(): Promise<UserProfile | null>;
-  onSessionChanged(listener: (profile: UserProfile | null) => void): () => void;
-}
-```
+## Provider evolution
+
+Keep identity-specific SDK usage behind the Hub's authentication module. A future enterprise integration can replace the Firebase implementation with ForgeRock OIDC, another OIDC provider, or SAML-backed server sessions without changing MFE authorization boundaries.
 
 ## Enterprise migration
 
@@ -32,7 +25,7 @@ interface AuthenticationProvider {
 
 Production authorization should be capability-based and enforced by APIs and Apigee. UI visibility is not authorization.
 
-## Static Hosting
+## Static hosting
 
 The static Hub and MFE assets are hosted in GCS. Firebase is used only as an authentication provider and is not the static hosting boundary unless Firebase Hosting is separately selected later.
 

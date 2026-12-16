@@ -23,5 +23,5 @@ jobs:
           name: onex-build
           path: |
             onex-hub/dist
-            associate-communications/dist
-            transaction-history/dist
+            mfe/associate-communications/dist
+            mfe/transaction-history/dist

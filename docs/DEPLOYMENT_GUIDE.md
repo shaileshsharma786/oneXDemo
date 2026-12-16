@@ -39,8 +39,8 @@ gsutil -m setmeta -h "Cache-Control:no-cache" "gs://<hub-bucket>/<environment>/r
 ## MFE uploads
 
 ```powershell
-gsutil -m rsync -d -r associate-communications/dist "gs://<ac-bucket>/<environment>/$VERSION"
-gsutil -m rsync -d -r transaction-history/dist "gs://<th-bucket>/<environment>/$VERSION"
+gsutil -m rsync -d -r mfe/associate-communications/dist "gs://<ac-bucket>/<environment>/$VERSION"
+gsutil -m rsync -d -r mfe/transaction-history/dist "gs://<th-bucket>/<environment>/$VERSION"
 ```
 
 Use `-d` carefully; independent MFE releases must not remove older immutable versions until rollback is no longer needed.
@@ -58,6 +58,19 @@ window.__ONEX_RUNTIME_CONFIG__ = {
   }
 };
 ```
+
+## Routing, refresh and deep links
+
+The Hub supports two route modes, set per environment with `routeMode` in `runtime-config.js` (see `onex-hub/src/routing.ts`).
+
+| Mode | URL | Use when |
+|---|---|---|
+| `path` | `https://<hub-domain>/transaction-history` | The host returns `index.html` for app paths: the Vite dev server locally, or the HTTPS load balancer with the URL map rewrite (solution design B3). |
+| `hash` | `.../index.html#/transaction-history` | The host serves files only, for example `https://storage.googleapis.com/<bucket>/...` with no load balancer. |
+
+Do not use `path` mode when the Hub is opened directly from `storage.googleapis.com`. There the first path segment is the bucket name, so a refresh on `/associate-communications` asks Cloud Storage for a bucket called `associate-communications` and returns `NoSuchBucket`. If `routeMode` is omitted, the Hub uses `hash` on `storage.googleapis.com` and `path` everywhere else.
+
+For production, put the bucket behind the load balancer and switch to `path`. In the URL map, rewrite app paths (`/associate-communications`, `/transaction-history` and their sub-paths, plus `/auth/callback`) to `/index.html`. All other paths go to the bucket unchanged, so a missing file still returns 404.
 
 ## IAM
 

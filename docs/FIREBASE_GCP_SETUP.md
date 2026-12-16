@@ -179,8 +179,8 @@ Upload:
 $VERSION=(git rev-parse --short HEAD)
 
 gsutil -m rsync -d -r onex-hub/dist "gs://$HUB_BUCKET/dev/$VERSION"
-gsutil -m rsync -d -r associate-communications/dist "gs://$AC_BUCKET/dev/$VERSION"
-gsutil -m rsync -d -r transaction-history/dist "gs://$TH_BUCKET/dev/$VERSION"
+gsutil -m rsync -d -r mfe/associate-communications/dist "gs://$AC_BUCKET/dev/$VERSION"
+gsutil -m rsync -d -r mfe/transaction-history/dist "gs://$TH_BUCKET/dev/$VERSION"
 
 # Publish runtime manifest and no-cache index separately.
 ```

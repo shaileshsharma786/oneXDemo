@@ -32,10 +32,12 @@ flowchart TD
 | Package | Responsibility |
 |---|---|
 | `onex-hub` | Navigation shell, auth, runtime manifest, profile, application registry |
-| `associate-communications` | Independent communications MFE and deployment |
-| `transaction-history` | Independent transaction MFE and deployment |
+| `mfe/associate-communications` | Independent communications MFE and deployment |
+| `mfe/transaction-history` | Independent transaction MFE and deployment |
 | `shared` | Cross-project contracts, event bus, auth identity types |
 | `docs` | Architecture and operations documentation |
+
+The Hub's application catalog and category definitions are maintained in `onex-hub/src/config/app.json` and imported by the Hub shell.
 
 ## Runtime manifest
 

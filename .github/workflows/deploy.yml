@@ -32,6 +32,6 @@ jobs:
       - name: Upload 1X Hub static assets
         run: gsutil -m rsync -d -r onex-hub/dist gs://${{ vars.GCP_HUB_BUCKET }}/${{ inputs.environment }}/latest
       - name: Upload Associate Communications MFE
-        run: gsutil -m rsync -d -r associate-communications/dist gs://${{ vars.GCP_AC_BUCKET }}/${{ inputs.environment }}/latest
+        run: gsutil -m rsync -d -r mfe/associate-communications/dist gs://${{ vars.GCP_AC_BUCKET }}/${{ inputs.environment }}/latest
       - name: Upload Transaction History MFE
-        run: gsutil -m rsync -d -r transaction-history/dist gs://${{ vars.GCP_TH_BUCKET }}/${{ inputs.environment }}/latest
+        run: gsutil -m rsync -d -r mfe/transaction-history/dist gs://${{ vars.GCP_TH_BUCKET }}/${{ inputs.environment }}/latest

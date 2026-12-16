@@ -1,0 +1,82 @@
+{
+  "recentApplicationIds": [
+    "associate-communications",
+    "transaction-history",
+    "finish-line"
+  ],
+  "categories": [
+    { "id": "all-applications", "label": "All applications", "filter": "all" },
+    { "id": "recently-used", "label": "Recently used", "filter": "recent" },
+    { "id": "favorites", "label": "Favorites", "filter": "favorites" },
+    { "id": "communications", "label": "Communications", "filter": "category" },
+    { "id": "operations", "label": "Operations", "filter": "category" },
+    { "id": "transactions", "label": "Transactions", "filter": "category" },
+    { "id": "category-1", "label": "Category 1", "filter": "category" },
+    { "id": "category-2", "label": "Category 2", "filter": "category" }
+  ],
+  "applications": [
+    {
+      "id": "associate-communications",
+      "name": "Associate Communications",
+      "category": "communications",
+      "description": "Find associate announcements, policies, and operational communications.",
+      "lastOpened": "Last opened: Yesterday",
+      "accent": "#1477c5",
+      "favorite": false
+    },
+    {
+      "id": "finish-line",
+      "name": "Finish Line",
+      "category": "operations",
+      "description": "Complete operational tasks and finish-line workflows.",
+      "lastOpened": "Last opened: Oct 10, 2026",
+      "accent": "#c45324",
+      "favorite": false
+    },
+    {
+      "id": "point-of-sale",
+      "name": "POS",
+      "category": "operations",
+      "description": "Support register and point-of-sale associate tools.",
+      "lastOpened": "Last opened: —",
+      "accent": "#9a9aa0",
+      "favorite": false
+    },
+    {
+      "id": "transaction-history",
+      "name": "Transaction History",
+      "category": "transactions",
+      "description": "Search transactions, review details, and print receipts.",
+      "lastOpened": "Last opened: Today 5:20 PM",
+      "accent": "#c60065",
+      "favorite": true
+    },
+    {
+      "id": "title-a",
+      "name": "Title",
+      "category": "category-1",
+      "description": "Short description can be added here for each application.",
+      "lastOpened": "Last opened: Yesterday",
+      "accent": "#6f42c1",
+      "favorite": false
+    },
+    {
+      "id": "title-b",
+      "name": "Title",
+      "category": "category-1",
+      "description": "Short description can be added here for each application.",
+      "lastOpened": "Last opened: Oct 4, 2026",
+      "accent": "#1477c5",
+      "favorite": false
+    },
+    {
+      "id": "title-c",
+      "name": "Title",
+      "category": "category-2",
+      "description": "Short description can be added here for each application.",
+      "lastOpened": "Last opened: Nov 2, 2026",
+      "accent": "#28894d",
+      "favorite": false
+    }
+  ]
+}

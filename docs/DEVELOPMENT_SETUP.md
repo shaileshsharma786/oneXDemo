@@ -14,13 +14,21 @@ cd F:\Projects\new-projects\oneXDemo\oneXApp\oneXDemo
 npm install
 ```
 
+## Configure Firebase
+
+Copy `onex-hub/.env.example` to `onex-hub/.env.local`, then fill in the Firebase Web App values. Enable Google under Firebase Authentication and add `localhost` to the authorized domains. The `.env.local` file is ignored by Git.
+
+```powershell
+Copy-Item onex-hub\.env.example onex-hub\.env.local
+```
+
 ## Run locally
 
 ```powershell
 npm run dev
 ```
 
-Open http://localhost:4300. Use Continue with Google in the demo; it is a provider simulation until Firebase credentials are configured.
+Open http://localhost:4300 and sign in with Google using the configured Firebase project.
 
 - Hub: http://localhost:4300
 - Associate Communications standalone: http://localhost:4311
@@ -36,14 +44,8 @@ npm test
 
 ## Environment variables
 
-Copy `onex-hub/.env.example` to `onex-hub/.env.local` when Firebase configuration becomes available:
+Vite reads Firebase authentication settings from the Hub's environment file. MFE URLs are configured separately in `onex-hub/public/runtime-config.js`. Never commit populated environment files or service-account keys.
 
-```powershell
-Copy-Item onex-hub\.env.example onex-hub\.env.local
-```
-
-The demo remains on `VITE_AUTH_PROVIDER=demo` until real Firebase credentials are configured. The example also includes the MFE URLs and all Firebase web-app values.
-
-For GCP and deployment variables, copy the root `.env.example` as a local reference. Never commit populated credentials or service-account keys.
+For GCP and deployment variables, use the root `.env.example` as a local reference.
 
 See `FIREBASE_GCP_SETUP.md` for GCP project setup, Firebase Google login, GCS buckets, HTTPS, and GitHub Workload Identity.
